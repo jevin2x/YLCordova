@@ -7,6 +7,7 @@ export default function AuthPage() {
   const { login, register } = useApp();
   const [mode, setMode] = useState<Mode>("signin");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const [loginEmail, setLoginEmail] = useState("");
@@ -27,6 +28,8 @@ export default function AuthPage() {
 
   const submitLogin = async (e: FormEvent) => {
     e.preventDefault();
+    setError("");
+    setNotice("");
     setBusy(true);
     const res = await login(loginEmail, loginPassword);
     setBusy(false);
@@ -36,6 +39,7 @@ export default function AuthPage() {
   const submitSignup = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
@@ -51,7 +55,22 @@ export default function AuthPage() {
       password,
     });
     setBusy(false);
-    if (!res.ok) setError(res.error || "Could not create account.");
+    if (!res.ok) {
+      setError(res.error || "Could not create account.");
+      return;
+    }
+    setLoginEmail(email);
+    setLoginPassword("");
+    setFirstName("");
+    setLastName("");
+    setEmail("");
+    setContactNumber("");
+    setRole("campaigner");
+    setBirthday("");
+    setPassword("");
+    setConfirm("");
+    setMode("signin");
+    setNotice("Account created. Please sign in.");
   };
 
   return (
@@ -109,6 +128,7 @@ export default function AuthPage() {
                   autoComplete="current-password"
                 />
               </label>
+              {notice && <p className="notice">{notice}</p>}
               {error && <p className="error">{error}</p>}
               <button className="btn-primary" type="submit" disabled={busy}>
                 {busy ? "Signing in..." : "Sign in"}

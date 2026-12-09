@@ -92,13 +92,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (input: RegisterInput): Promise<AuthResult> => {
     try {
-      const res = await api<{ token: string; user: User }>("/register", { method: "POST", body: input });
-      begin(res.token, res.user);
+      await api<{ token: string; user: User }>("/register", { method: "POST", body: input });
       return { ok: true };
     } catch (error) {
       return { ok: false, error: errorMessage(error, "Could not create the account.") };
     }
-  }, [begin]);
+  }, []);
 
   const logout = useCallback(async () => {
     try { await api("/logout", { method: "POST" }); } catch { /* ignore */ }
