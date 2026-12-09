@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+﻿import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useApp } from "../context/AppContext";
 
 function formatDate(value: string | number) {
@@ -9,9 +9,25 @@ function formatDate(value: string | number) {
 }
 
 export default function Home() {
-  const { user, logout, updatePhoto } = useApp();
+  const { user, logout, updatePhoto, updateProfile } = useApp();
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
+  const [birthday, setBirthday] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    setFirstName(user.firstName);
+    setLastName(user.lastName);
+    setContactNumber(user.contactNumber);
+    setBirthday(user.birthday);
+  }, [user]);
 
   if (!user) return null;
 
@@ -36,6 +52,31 @@ export default function Home() {
       if (!res.ok) setPhotoError(res.error || "Could not update photo.");
     };
     reader.readAsDataURL(file);
+  };
+
+  const startEdit = () => {
+    setFirstName(user.firstName);
+    setLastName(user.lastName);
+    setContactNumber(user.contactNumber);
+    setBirthday(user.birthday);
+    setSaveError("");
+    setSaved(false);
+    setEditing(true);
+  };
+
+  const saveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaveError("");
+    setSaved(false);
+    setBusy(true);
+    const res = await updateProfile({ firstName, lastName, contactNumber, birthday });
+    setBusy(false);
+    if (!res.ok) {
+      setSaveError(res.error || "Could not update profile.");
+      return;
+    }
+    setEditing(false);
+    setSaved(true);
   };
 
   return (
@@ -104,6 +145,56 @@ export default function Home() {
               <span className="info-label">Member since</span>
               <span className="info-value">{formatDate(user.createdAt)}</span>
             </div>
+          </div>
+
+          <div className="profile-edit">
+            <div className="profile-edit-head">
+              <div>
+                <h3 className="profile-edit-title">Your information</h3>
+                <p className="muted small-muted">Something wrong? Update your details here.</p>
+              </div>
+              {!editing && (
+                <button type="button" className="btn-ghost" onClick={startEdit}>
+                  Edit info
+                </button>
+              )}
+            </div>
+
+            {saved && !editing && <p className="notice">Profile updated.</p>}
+            {saveError && <p className="error">{saveError}</p>}
+
+            {editing && (
+              <form className="form profile-form" onSubmit={saveProfile}>
+                <div className="row">
+                  <label>
+                    <span>First name</span>
+                    <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required autoComplete="given-name" />
+                  </label>
+                  <label>
+                    <span>Last name</span>
+                    <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" />
+                  </label>
+                </div>
+                <div className="row">
+                  <label>
+                    <span>Contact number</span>
+                    <input type="tel" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} required />
+                  </label>
+                  <label>
+                    <span>Birthday</span>
+                    <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required />
+                  </label>
+                </div>
+                <div className="form-actions">
+                  <button type="submit" className="btn-primary btn-inline" disabled={busy}>
+                    {busy ? "Saving..." : "Save changes"}
+                  </button>
+                  <button type="button" className="btn-ghost" onClick={() => { setEditing(false); setSaveError(""); }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
 

@@ -27,6 +27,13 @@ type RegisterInput = {
   password: string;
 };
 
+type ProfilePatch = {
+  firstName: string;
+  lastName: string;
+  contactNumber: string;
+  birthday: string;
+};
+
 type ContextValue = {
   ready: boolean;
   authenticated: boolean;
@@ -35,6 +42,7 @@ type ContextValue = {
   register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => Promise<void>;
   updatePhoto: (photo: string | null) => Promise<AuthResult>;
+  updateProfile: (patch: ProfilePatch) => Promise<AuthResult>;
 };
 
 const AppContext = createContext<ContextValue | null>(null);
@@ -119,9 +127,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(async (patch: ProfilePatch): Promise<AuthResult> => {
+    try {
+      const next = await api<BootstrapState>("/profile", { method: "PUT", body: patch });
+      setState(next);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: errorMessage(error, "Could not update profile.") };
+    }
+  }, []);
+
   const value = useMemo<ContextValue>(
-    () => ({ ready, authenticated, user: state?.user ?? null, login, register, logout, updatePhoto }),
-    [ready, authenticated, state, login, register, logout, updatePhoto]
+    () => ({ ready, authenticated, user: state?.user ?? null, login, register, logout, updatePhoto, updateProfile }),
+    [ready, authenticated, state, login, register, logout, updatePhoto, updateProfile]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
