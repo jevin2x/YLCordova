@@ -10,9 +10,19 @@ export function createApp() {
 
   app.disable("x-powered-by");
   app.use(helmet({ contentSecurityPolicy: false }));
+  const allowedOrigins = new Set(
+    [ENV.FRONTEND_URL, "http://localhost:5173", "http://localhost:4173"]
+      .filter(Boolean)
+      .map((value) => value.replace(/\/+$/, ""))
+  );
   app.use(
     cors({
-      origin: [ENV.FRONTEND_URL, "http://localhost:5173", "http://localhost:4173"],
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, "");
+        if (allowedOrigins.has(normalized)) return callback(null, true);
+        return callback(null, false);
+      },
       credentials: true,
     })
   );
