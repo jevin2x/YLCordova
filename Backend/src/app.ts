@@ -26,7 +26,7 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "12mb" }));
 
   app.get("/", (_req, res) => {
     res.json({ status: "success", message: `${ENV.APP_NAME} is healthy`, timestamp: new Date().toISOString() });

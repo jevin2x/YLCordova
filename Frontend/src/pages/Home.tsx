@@ -45,8 +45,8 @@ export default function Home() {
       setPhotoError("Please choose an image file.");
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setPhotoError("Image must be 2MB or smaller.");
+    if (file.size > 8 * 1024 * 1024) {
+      setPhotoError("Image must be 8MB or smaller.");
       return;
     }
     setPhotoError("");
