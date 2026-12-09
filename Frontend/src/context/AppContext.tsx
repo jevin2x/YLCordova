@@ -93,6 +93,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (input: RegisterInput): Promise<AuthResult> => {
     try {
       await api<{ token: string; user: User }>("/register", { method: "POST", body: input });
+      setToken(null);
+      setState(null);
+      setAuthenticated(false);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: errorMessage(error, "Could not create the account.") };
