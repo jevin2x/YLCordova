@@ -8,6 +8,7 @@ const base = {
   contactNumber: text("contact_number").notNull().default(""),
   birthday: text("birthday").notNull().default(""),
   password: text("password").notNull(),
+  photo: text("photo"),
   createdAt: text("created_at").notNull(),
 };
 

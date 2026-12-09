@@ -6,6 +6,7 @@
   contactNumber: string;
   role: "campaigner" | "volunteer";
   birthday: string;
+  photo: string | null;
   createdAt: string;
 };
 

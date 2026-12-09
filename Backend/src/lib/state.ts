@@ -15,6 +15,7 @@ export function toUser(row: Account): User {
     contactNumber: row.contactNumber,
     role: row.role,
     birthday: row.birthday,
+    photo: row.photo ?? null,
     createdAt: row.createdAt,
   };
 }

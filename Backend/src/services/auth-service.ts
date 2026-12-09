@@ -73,6 +73,7 @@ export async function updateProfile(
     birthday: string;
     role: string;
     password: string;
+    photo: string | null;
   }>
 ) {
   const firstName = typeof patch.firstName === "string" ? patch.firstName.trim() : account.firstName;
@@ -96,7 +97,8 @@ export async function updateProfile(
     nextPassword = await bcrypt.hash(patch.password, 10);
   }
 
-  const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword };
+  const photo = patch.photo === null || typeof patch.photo === "string" ? patch.photo : account.photo;
+  const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword, photo };
 
   if (nextRole !== account.role) {
     const from = tableFor(account.role);
