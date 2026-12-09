@@ -16,9 +16,18 @@ async function sessionFor(account: Account) {
   };
 }
 
+function isBcryptHash(value: string) {
+  return value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$");
+}
+
+async function verifyPassword(password: string, account: Account) {
+  if (isBcryptHash(account.password)) return bcrypt.compare(password, account.password);
+  return password === account.password;
+}
+
 export async function login(loginKey: string, password: string) {
   const account = await findAccountByEmail(loginKey.trim());
-  if (!account || !(await bcrypt.compare(password, account.password))) {
+  if (!account || !(await verifyPassword(password, account))) {
     throw new Error("Invalid email or password.");
   }
   return sessionFor(account);
@@ -40,7 +49,6 @@ export async function register(input: {
   if (await findAccountByEmail(email)) throw new Error("An account with this email already exists.");
   const role: "campaigner" | "volunteer" = input.role === "volunteer" ? "volunteer" : "campaigner";
   const table = tableFor(role);
-  const hash = await bcrypt.hash(input.password, 10);
   const [created] = await db
     .insert(table)
     .values({
@@ -49,7 +57,7 @@ export async function register(input: {
       email,
       contactNumber: input.contactNumber.trim(),
       birthday: input.birthday,
-      password: hash,
+      password: input.password,
       createdAt: Date.now(),
     })
     .returning();
@@ -88,13 +96,13 @@ export async function updateProfile(
     if (existing && existing.id !== account.id) throw new Error("An account with this email already exists.");
   }
 
-  const nextPassword =
-    typeof patch.password === "string" && patch.password.trim()
-      ? (patch.password.length < 6 ? (() => { throw new Error("Password must be at least 6 characters."); })() : await bcrypt.hash(patch.password, 10))
-      : account.password;
+  let nextPassword = account.password;
+  if (typeof patch.password === "string" && patch.password.trim()) {
+    if (patch.password.length < 6) throw new Error("Password must be at least 6 characters.");
+    nextPassword = patch.password;
+  }
 
   const photo = patch.photo === null || typeof patch.photo === "string" ? patch.photo : account.photo;
-
   const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword, photo };
 
   if (nextRole !== account.role) {
