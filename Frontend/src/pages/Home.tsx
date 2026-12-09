@@ -10,7 +10,8 @@ function formatDate(value: string | number) {
 
 function formatCreated(value: string) {
   if (!value) return "—";
-  const d = new Date(value);
+  const n = Number(value);
+  const d = !Number.isNaN(n) && String(value).trim() !== "" && /^\d{10,}$/.test(String(value).trim()) ? new Date(n) : new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleString(undefined, { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 }

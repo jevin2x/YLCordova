@@ -27,3 +27,6 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local private notes (do not push)
+PASSWORD_NOTES.local.md
