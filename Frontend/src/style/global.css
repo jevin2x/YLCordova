@@ -155,7 +155,8 @@ button { cursor: pointer; }
 .form input[type="email"],
 .form input[type="password"],
 .form input[type="tel"],
-.form input[type="date"] {
+.form input[type="date"],
+.form input:not([type]) {
   width: 100%;
   padding: 12px 14px;
   font-size: 14px;

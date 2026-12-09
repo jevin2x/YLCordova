@@ -140,19 +140,23 @@ export default function AuthPage() {
                 <label>
                   <span>First name</span>
                   <input
+                    type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="First name"
                     required
+                    autoComplete="given-name"
                   />
                 </label>
                 <label>
                   <span>Last name</span>
                   <input
+                    type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Last name"
                     required
+                    autoComplete="family-name"
                   />
                 </label>
               </div>
