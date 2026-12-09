@@ -15,7 +15,6 @@ export function toUser(row: Account): User {
     contactNumber: row.contactNumber,
     role: row.role,
     birthday: row.birthday,
-    photo: row.photo ?? null,
     createdAt: row.createdAt,
   };
 }
@@ -38,7 +37,7 @@ export async function findAccountByEmail(email: string): Promise<Account | null>
   return null;
 }
 
-export async function findAccountById(id: string, role?: "campaigner" | "volunteer"): Promise<Account | null> {
+export async function findAccountById(id: number, role?: "campaigner" | "volunteer"): Promise<Account | null> {
   if (role === "volunteer" || role === "campaigner") {
     const table = role === "volunteer" ? volunteerLeaders : campaigners;
     const [row] = await db.select().from(table).where(eq(table.id, id)).limit(1);

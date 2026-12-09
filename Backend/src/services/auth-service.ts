@@ -9,6 +9,10 @@ function tableFor(role: "campaigner" | "volunteer") {
   return role === "volunteer" ? volunteerLeaders : campaigners;
 }
 
+function createdNow() {
+  return new Date().toLocaleString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+}
+
 async function sessionFor(account: Account) {
   return {
     token: signAccessToken({ id: account.id, email: account.email, name: `${account.firstName} ${account.lastName}`.trim(), role: account.role }),
@@ -16,18 +20,9 @@ async function sessionFor(account: Account) {
   };
 }
 
-function isBcryptHash(value: string) {
-  return value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$");
-}
-
-async function verifyPassword(password: string, account: Account) {
-  if (isBcryptHash(account.password)) return bcrypt.compare(password, account.password);
-  return password === account.password;
-}
-
 export async function login(loginKey: string, password: string) {
   const account = await findAccountByEmail(loginKey.trim());
-  if (!account || !(await verifyPassword(password, account))) {
+  if (!account || !(await bcrypt.compare(password, account.password))) {
     throw new Error("Invalid email or password.");
   }
   return sessionFor(account);
@@ -57,8 +52,8 @@ export async function register(input: {
       email,
       contactNumber: input.contactNumber.trim(),
       birthday: input.birthday,
-      password: input.password,
-      createdAt: Date.now(),
+      password: await bcrypt.hash(input.password, 10),
+      createdAt: createdNow(),
     })
     .returning();
   return sessionFor({ ...created, role });
@@ -78,7 +73,6 @@ export async function updateProfile(
     birthday: string;
     role: string;
     password: string;
-    photo: string | null;
   }>
 ) {
   const firstName = typeof patch.firstName === "string" ? patch.firstName.trim() : account.firstName;
@@ -99,22 +93,23 @@ export async function updateProfile(
   let nextPassword = account.password;
   if (typeof patch.password === "string" && patch.password.trim()) {
     if (patch.password.length < 6) throw new Error("Password must be at least 6 characters.");
-    nextPassword = patch.password;
+    nextPassword = await bcrypt.hash(patch.password, 10);
   }
 
-  const photo = patch.photo === null || typeof patch.photo === "string" ? patch.photo : account.photo;
-  const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword, photo };
+  const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword };
 
   if (nextRole !== account.role) {
     const from = tableFor(account.role);
     const to = tableFor(nextRole);
-    await db.insert(to).values({ id: account.id, ...values, createdAt: account.createdAt });
+    const [created] = await db.insert(to).values({ ...values, createdAt: account.createdAt }).returning();
     await db.delete(from).where(eq(from.id, account.id));
-  } else {
-    const table = tableFor(account.role);
-    await db.update(table).set(values).where(eq(table.id, account.id));
+    const fresh = await findAccountById(created.id, nextRole);
+    if (!fresh) throw new Error("Account not found.");
+    return buildBootstrap(fresh);
   }
 
+  const table = tableFor(account.role);
+  await db.update(table).set(values).where(eq(table.id, account.id));
   const fresh = await findAccountById(account.id, nextRole);
   if (!fresh) throw new Error("Account not found.");
   return buildBootstrap(fresh);

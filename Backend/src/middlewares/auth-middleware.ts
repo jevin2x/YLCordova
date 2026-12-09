@@ -8,7 +8,7 @@ export async function authMiddleware(req: AuthedRequest, res: Response, next: Ne
   const header = req.header("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const payload = token ? verifyAccessToken(token) : null;
-  if (!payload) {
+  if (!payload || typeof payload.sub !== "number") {
     res.status(401).json({ message: "Authentication required." });
     return;
   }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from "react";
+﻿import { useEffect, useState, type FormEvent } from "react";
 import { useApp } from "../context/AppContext";
 
 function formatDate(value: string | number) {
@@ -8,10 +8,15 @@ function formatDate(value: string | number) {
   return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 }
 
+function formatCreated(value: string) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleString(undefined, { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 export default function Home() {
-  const { user, logout, updatePhoto, updateProfile } = useApp();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [photoError, setPhotoError] = useState("");
+  const { user, logout, updateProfile } = useApp();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -37,27 +42,6 @@ export default function Home() {
   if (!user) return null;
 
   const fullName = `${user.firstName} ${user.lastName}`.trim();
-  const initials = `${(user.firstName[0] || "").toUpperCase()}${(user.lastName[0] || "").toUpperCase()}` || "?";
-
-  const onPickPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("Please choose an image file.");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setPhotoError("Image must be 8MB or smaller.");
-      return;
-    }
-    setPhotoError("");
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const data = String(reader.result || "");
-      const res = await updatePhoto(data);
-      if (!res.ok) setPhotoError(res.error || "Could not update photo.");
-    };
-    reader.readAsDataURL(file);
-  };
 
   const startEdit = () => {
     setFirstName(user.firstName);
@@ -105,37 +89,10 @@ export default function Home() {
             </button>
           </div>
 
-          <div className="profile-hero">
-            <button
-              type="button"
-              className="avatar-button"
-              onClick={() => fileRef.current?.click()}
-              title="Change profile picture"
-              aria-label="Change profile picture"
-            >
-              {user.photo ? (
-                <img className="avatar-img" src={user.photo} alt={fullName} />
-              ) : (
-                <span className="avatar-initials">{initials}</span>
-              )}
-              <span className="avatar-badge">Change</span>
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                void onPickPhoto(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-            <div className="profile-hero-text">
-              <p className="welcome-label">Welcome</p>
-              <h2 className="welcome-name">{fullName || "Friend"}</h2>
-              <p className="welcome-role">{user.role === "volunteer" ? "Volunteer Leader" : "Campaigner"}</p>
-              {photoError && <p className="error photo-error">{photoError}</p>}
-            </div>
+          <div className="profile-hero-text">
+            <p className="welcome-label">Welcome</p>
+            <h2 className="welcome-name">{fullName || "Friend"}</h2>
+            <p className="welcome-role">{user.role === "volunteer" ? "Volunteer Leader" : "Campaigner"}</p>
           </div>
 
           <div className="info-grid">
@@ -153,7 +110,7 @@ export default function Home() {
             </div>
             <div className="info-item">
               <span className="info-label">Member since</span>
-              <span className="info-value">{formatDate(user.createdAt)}</span>
+              <span className="info-value">{formatCreated(user.createdAt)}</span>
             </div>
           </div>
 

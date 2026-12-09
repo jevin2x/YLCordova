@@ -3,15 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { ApiError, api, getToken, setToken } from "../lib/api";
 
 export type User = {
-  id: string;
+  id: number;
   firstName: string;
   lastName: string;
   email: string;
   contactNumber: string;
   role: "campaigner" | "volunteer";
   birthday: string;
-  photo: string | null;
-  createdAt: number;
+  createdAt: string;
 };
 
 type BootstrapState = { user: User };
@@ -44,7 +43,6 @@ type ContextValue = {
   login: (email: string, password: string) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => Promise<void>;
-  updatePhoto: (photo: string | null) => Promise<AuthResult>;
   updateProfile: (patch: ProfilePatch) => Promise<AuthResult>;
 };
 
@@ -120,16 +118,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, [clear]);
 
-  const updatePhoto = useCallback(async (photo: string | null): Promise<AuthResult> => {
-    try {
-      const next = await api<BootstrapState>("/profile", { method: "PUT", body: { photo } });
-      setState(next);
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, error: errorMessage(error, "Could not update photo.") };
-    }
-  }, []);
-
   const updateProfile = useCallback(async (patch: ProfilePatch): Promise<AuthResult> => {
     try {
       const next = await api<BootstrapState>("/profile", { method: "PUT", body: patch });
@@ -141,8 +129,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ContextValue>(
-    () => ({ ready, authenticated, user: state?.user ?? null, login, register, logout, updatePhoto, updateProfile }),
-    [ready, authenticated, state, login, register, logout, updatePhoto, updateProfile]
+    () => ({ ready, authenticated, user: state?.user ?? null, login, register, logout, updateProfile }),
+    [ready, authenticated, state, login, register, logout, updateProfile]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
