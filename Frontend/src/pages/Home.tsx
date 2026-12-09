@@ -18,15 +18,20 @@ export default function Home() {
   const [saved, setSaved] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [birthday, setBirthday] = useState("");
+  const [role, setRole] = useState<"campaigner" | "volunteer">("campaigner");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     if (!user) return;
     setFirstName(user.firstName);
     setLastName(user.lastName);
+    setEmail(user.email);
     setContactNumber(user.contactNumber);
     setBirthday(user.birthday);
+    setRole(user.role);
   }, [user]);
 
   if (!user) return null;
@@ -57,8 +62,11 @@ export default function Home() {
   const startEdit = () => {
     setFirstName(user.firstName);
     setLastName(user.lastName);
+    setEmail(user.email);
     setContactNumber(user.contactNumber);
     setBirthday(user.birthday);
+    setRole(user.role);
+    setPassword("");
     setSaveError("");
     setSaved(false);
     setEditing(true);
@@ -69,12 +77,14 @@ export default function Home() {
     setSaveError("");
     setSaved(false);
     setBusy(true);
-    const res = await updateProfile({ firstName, lastName, contactNumber, birthday });
+    const patch = { firstName, lastName, email, contactNumber, birthday, role, ...(password.trim() ? { password } : {}) };
+    const res = await updateProfile(patch);
     setBusy(false);
     if (!res.ok) {
       setSaveError(res.error || "Could not update profile.");
       return;
     }
+    setPassword("");
     setEditing(false);
     setSaved(true);
   };
@@ -175,6 +185,10 @@ export default function Home() {
                     <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" />
                   </label>
                 </div>
+                <label>
+                  <span>Gmail / Email</span>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                </label>
                 <div className="row">
                   <label>
                     <span>Contact number</span>
@@ -185,6 +199,25 @@ export default function Home() {
                     <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required />
                   </label>
                 </div>
+                <label>
+                  <span>I am a</span>
+                  <div className="role-group">
+                    <label className={role === "campaigner" ? "role-option selected" : "role-option"}>
+                      <input type="radio" name="edit-role" value="campaigner" checked={role === "campaigner"} onChange={() => setRole("campaigner")} />
+                      <span className="role-dot" />
+                      <span>Campaigner</span>
+                    </label>
+                    <label className={role === "volunteer" ? "role-option selected" : "role-option"}>
+                      <input type="radio" name="edit-role" value="volunteer" checked={role === "volunteer"} onChange={() => setRole("volunteer")} />
+                      <span className="role-dot" />
+                      <span>Volunteer Leader</span>
+                    </label>
+                  </div>
+                </label>
+                <label>
+                  <span>New password (leave blank to keep current)</span>
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} autoComplete="new-password" placeholder="Enter new password" />
+                </label>
                 <div className="form-actions">
                   <button type="submit" className="btn-primary btn-inline" disabled={busy}>
                     {busy ? "Saving..." : "Save changes"}

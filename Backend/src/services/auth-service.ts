@@ -62,19 +62,52 @@ export async function getBootstrap(account: Account) {
 
 export async function updateProfile(
   account: Account,
-  patch: Partial<{ firstName: string; lastName: string; contactNumber: string; birthday: string; photo: string | null }>
+  patch: Partial<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    contactNumber: string;
+    birthday: string;
+    role: string;
+    password: string;
+    photo: string | null;
+  }>
 ) {
-  const values: Record<string, unknown> = {};
-  if (typeof patch.firstName === "string") values.firstName = patch.firstName.trim();
-  if (typeof patch.lastName === "string") values.lastName = patch.lastName.trim();
-  if (typeof patch.contactNumber === "string") values.contactNumber = patch.contactNumber.trim();
-  if (typeof patch.birthday === "string") values.birthday = patch.birthday;
-  if (patch.photo === null || typeof patch.photo === "string") values.photo = patch.photo;
-  if (Object.keys(values).length > 0) {
+  const firstName = typeof patch.firstName === "string" ? patch.firstName.trim() : account.firstName;
+  const lastName = typeof patch.lastName === "string" ? patch.lastName.trim() : account.lastName;
+  const email = typeof patch.email === "string" ? patch.email.trim().toLowerCase() : account.email;
+  const contactNumber = typeof patch.contactNumber === "string" ? patch.contactNumber.trim() : account.contactNumber;
+  const birthday = typeof patch.birthday === "string" ? patch.birthday : account.birthday;
+  const nextRole: "campaigner" | "volunteer" = patch.role === "volunteer" ? "volunteer" : patch.role === "campaigner" ? "campaigner" : account.role;
+
+  if (!firstName || !lastName) throw new Error("First and last name are required.");
+  if (!email) throw new Error("Email is required.");
+
+  if (email !== account.email) {
+    const existing = await findAccountByEmail(email);
+    if (existing && existing.id !== account.id) throw new Error("An account with this email already exists.");
+  }
+
+  const nextPassword =
+    typeof patch.password === "string" && patch.password.trim()
+      ? (patch.password.length < 6 ? (() => { throw new Error("Password must be at least 6 characters."); })() : await bcrypt.hash(patch.password, 10))
+      : account.password;
+
+  const photo = patch.photo === null || typeof patch.photo === "string" ? patch.photo : account.photo;
+
+  const values = { firstName, lastName, email, contactNumber, birthday, password: nextPassword, photo };
+
+  if (nextRole !== account.role) {
+    const from = tableFor(account.role);
+    const to = tableFor(nextRole);
+    await db.insert(to).values({ id: account.id, ...values, createdAt: account.createdAt });
+    await db.delete(from).where(eq(from.id, account.id));
+  } else {
     const table = tableFor(account.role);
     await db.update(table).set(values).where(eq(table.id, account.id));
   }
-  const fresh = await findAccountById(account.id, account.role);
+
+  const fresh = await findAccountById(account.id, nextRole);
   if (!fresh) throw new Error("Account not found.");
   return buildBootstrap(fresh);
 }

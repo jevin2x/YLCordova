@@ -30,8 +30,11 @@ type RegisterInput = {
 type ProfilePatch = {
   firstName: string;
   lastName: string;
+  email: string;
   contactNumber: string;
   birthday: string;
+  role: "campaigner" | "volunteer";
+  password?: string;
 };
 
 type ContextValue = {
